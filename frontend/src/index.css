@@ -1,0 +1,67 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'Inter', sans-serif;
+  color: #17243b;
+  background: #f7f9fc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+#root {
+  min-height: 100vh;
+  width: 100%;
+}
+
+::selection {
+  background: #dce6ff;
+  color: #2458df;
+}
+
+/* Live notification center */
+.ql-notification-wrap { position: relative; display: inline-flex; align-items: center; }
+.ql-notification-button { position: relative; width: 42px; height: 42px; border: 1px solid #e5eaf2; border-radius: 12px; background: #fff; color: #334155; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.ql-notification-count { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 10px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.ql-notification-panel { position: absolute; z-index: 1000; top: 50px; right: 0; width: min(340px, calc(100vw - 32px)); max-height: 390px; overflow: auto; padding: 12px; border: 1px solid #e5eaf2; border-radius: 14px; background: #fff; box-shadow: 0 16px 45px rgba(15,23,42,.16); }
+.ql-notification-heading { display: flex; justify-content: space-between; align-items: center; padding: 5px 5px 12px; border-bottom: 1px solid #edf0f5; color: #172033; }
+.ql-notification-heading span,.ql-notification-item small { color: #7b8798; font-size: 11px; }
+.ql-notification-empty { padding: 22px 8px; text-align: center; color: #64748b; font-size: 13px; }
+.ql-notification-item { width: 100%; display: flex; flex-direction: column; gap: 5px; padding: 11px 9px; text-align: left; border: 0; border-bottom: 1px solid #f0f2f6; background: #fff; cursor: pointer; }
+.ql-notification-item.unread { background: #f3f7ff; }
+.ql-notification-item strong { color: #172033; font-size: 12px; }
+.ql-notification-item span { color: #596579; font-size: 12px; line-height: 1.45; }
+.ql-notification-refresh { margin-top: 9px; border: 0; background: transparent; color: #365bd6; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; }
+.token-attachment { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.token-attachment a,.token-upload-label { display: inline-flex; align-items: center; gap: 5px; color: #365bd6; text-decoration: none; cursor: pointer; font-weight: 600; }
+.token-upload-success { color: #16834a; display: inline-flex; align-items: center; gap: 3px; }
+.token-upload-error { color: #c24141; max-width: 130px; }
+.queue-assistant-card { margin-top: 18px; }
+.queue-assistant-form { display: flex; gap: 9px; margin-top: 14px; }
+.queue-assistant-form input { min-width: 0; flex: 1; border: 1px solid #dce3ee; border-radius: 10px; padding: 11px 12px; font: inherit; }
+.queue-assistant-form button { border: 0; border-radius: 10px; padding: 0 15px; background: #365bd6; color: white; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.queue-assistant-form button:disabled { opacity: .6; cursor: not-allowed; }
+.queue-assistant-answer { margin-top: 12px; display: flex; gap: 9px; padding: 12px; border-radius: 10px; background: #f3f7ff; color: #334155; font-size: 13px; line-height: 1.5; }
+@media(max-width:520px) { .queue-assistant-form { flex-direction: column; } .queue-assistant-form button { min-height: 40px; justify-content: center; } }
