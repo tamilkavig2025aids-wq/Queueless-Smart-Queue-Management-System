@@ -2,7 +2,7 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-// Verify JWT authentication
+// Verify JWT authentication and session version
 const protect = async (req, res, next) => {
     try {
         const token = req.cookies?.token;
@@ -18,9 +18,7 @@ const protect = async (req, res, next) => {
 
         try {
             decoded = jwt.verify(token, process.env.JWT_SECRET);
-        } catch (jwtError) {
-            console.error("JWT verification failed:", jwtError.message);
-
+        } catch (error) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid or expired authentication token."
@@ -33,6 +31,17 @@ const protect = async (req, res, next) => {
             return res.status(401).json({
                 success: false,
                 message: "User not found or account inactive."
+            });
+        }
+
+        // Reject tokens issued before session invalidation
+        if (
+            decoded.tokenVersion !==
+            (user.tokenVersion ?? 0)
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "Session expired. Please login again."
             });
         }
 

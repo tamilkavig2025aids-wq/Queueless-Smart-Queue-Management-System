@@ -1,8 +1,9 @@
 
+import { QRCodeSVG } from "qrcode.react";
 import "./StaffDashboard.css";
 import { useCallback, useEffect, useState } from "react";
 import {
-    Activity,
+        Activity,
     RefreshCw,
     LogOut,
     Users,
@@ -13,7 +14,8 @@ import {
     Check,
     AlertCircle,
     UserPlus,
-    Printer
+    Printer,
+    Monitor
 } from "lucide-react";
 
 import API from "../services/api";
@@ -184,6 +186,21 @@ function StaffDashboard() {
         if (!generatedToken) return;
         window.print();
     };
+    // Open public digital queue display
+const handleOpenDigitalDisplay = () => {
+    if (!organizationId || !serviceId) {
+        setError("Please select a service before opening the digital display.");
+        return;
+    }
+
+    const displayUrl = `/display/${organizationId}/${serviceId}`;
+
+    window.open(
+        displayUrl,
+        "_blank",
+        "noopener,noreferrer"
+    );
+};
 
     // Call next customer
     const handleCallNext = async () => {
@@ -333,31 +350,46 @@ function StaffDashboard() {
             <main className="staff-main">
 
                 {/* Welcome */}
-                <section className="staff-welcome">
-                    <div>
-                        <p className="staff-eyebrow">
-                            STAFF DASHBOARD
-                        </p>
+<section className="staff-welcome">
+    <div>
+        <p className="staff-eyebrow">
+            STAFF DASHBOARD
+        </p>
 
-                        <h1>Queue Operations</h1>
+        <h1>Queue Operations</h1>
 
-                        <p>
-                            Manage customers and process your service queue.
-                        </p>
-                    </div>
+        <p>
+            Manage customers and process your service queue.
+        </p>
+    </div>
 
-                    <button
-                        className="staff-refresh"
-                        onClick={fetchQueue}
-                        disabled={refreshing}
-                    >
-                        <RefreshCw
-                            size={17}
-                            className={refreshing ? "spin" : ""}
-                        />
-                        Refresh Queue
-                    </button>
-                </section>
+    <div style={{
+        display: "flex",
+        gap: "12px",
+        flexWrap: "wrap"
+    }}>
+        <button
+            className="staff-refresh"
+            onClick={handleOpenDigitalDisplay}
+            disabled={!organizationId || !serviceId}
+        >
+            <Monitor size={17} />
+            Open Digital Display
+        </button>
+
+        <button
+            className="staff-refresh"
+            onClick={fetchQueue}
+            disabled={refreshing}
+        >
+            <RefreshCw
+                size={17}
+                className={refreshing ? "spin" : ""}
+            />
+            Refresh Queue
+        </button>
+    </div>
+</section>
 
                 {/* Organization */}
                 <section className="staff-organization">
@@ -665,6 +697,26 @@ function StaffDashboard() {
                                 </strong>
                             </p>
                         </div>
+
+                        {/* QR code for live tracking */}
+                        {generatedToken.trackingUrl && (
+                            <>
+                                <div className="print-token-divider" />
+
+                                <div className="receipt-qr">
+                                    <QRCodeSVG
+                                        value={generatedToken.trackingUrl}
+                                        size={120}
+                                        level="M"
+                                        marginSize={2}
+                                    />
+
+                                    <p>
+                                        Scan to track your live queue status
+                                    </p>
+                                </div>
+                            </>
+                        )}
 
                         <div className="print-token-divider" />
 

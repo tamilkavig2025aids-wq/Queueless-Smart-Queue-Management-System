@@ -12,7 +12,8 @@ const {
 const {
     createToken,
     createWalkInToken,
-    getMyTokens
+    getMyTokens,
+    trackToken
 } = require("../controllers/tokenController");
 
 // Registered customer generates a token
@@ -40,5 +41,7 @@ router.get(
     authorizeRoles("customer"),
     getMyTokens
 );
+// Public QR token tracking - no login required
+router.get("/track/:trackingCode", trackToken);
 
 module.exports = router;

@@ -1,9 +1,12 @@
 ﻿
 import { useState } from "react";
 import { useAuth } from "./context/AuthContext";
+
+import QueueDisplay from "./pages/QueueDisplay";
 import Login from "./pages/Login";
 import CustomerDashboard from "./pages/CustomerDashboard";
 import StaffDashboard from "./pages/StaffDashboard";
+
 import {
   LayoutDashboard,
   Ticket,
@@ -44,27 +47,36 @@ const counters = [
 function App() {
   const { user, loading, logout } = useAuth();
 
+  // All hooks must execute before conditional returns.
   const [activePage, setActivePage] = useState("Dashboard");
   const [search, setSearch] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
 
-  // Check authentication
+  // Public digital queue display.
+  if (window.location.pathname.startsWith("/display/")) {
+    return <QueueDisplay />;
+  }
+
+  // Authentication loading.
   if (loading) {
     return <div className="auth-page">Checking login session...</div>;
-}
+  }
 
-if (!user) {
+  // User login.
+  if (!user) {
     return <Login />;
-}
+  }
 
-if (user.role === "customer") {
+  // Customer dashboard.
+  if (user.role === "customer") {
     return <CustomerDashboard />;
-}
+  }
 
-if (user.role === "staff") {
+  // Staff dashboard.
+  if (user.role === "staff") {
     return <StaffDashboard />;
-}
+  }
 
   const filteredTokens = tokens.filter((item) =>
     `${item.token} ${item.name} ${item.service} ${item.status}`
@@ -114,7 +126,7 @@ if (user.role === "staff") {
             <div className="notification-wrap">
               <button
                 className="icon-button notification-button"
-                onClick={() => setShowNotifications(!showNotifications)}
+                onClick={() => setShowNotifications((previous) => !previous)}
                 aria-label="Notifications"
               >
                 <Bell size={20} />
@@ -145,7 +157,10 @@ if (user.role === "staff") {
                   Monday, December 7, 2026
                 </div>
 
-                <h1>Good morning, Admin <span>👋</span></h1>
+                <h1>
+                  Good morning, Admin <span>👋</span>
+                </h1>
+
                 <p>Here's what's happening with your queue today.</p>
               </div>
 
@@ -263,7 +278,9 @@ if (user.role === "staff") {
                           <td>{item.time}</td>
 
                           <td>
-                            <span className={`status-badge ${item.status.toLowerCase()}`}>
+                            <span
+                              className={`status-badge ${item.status.toLowerCase()}`}
+                            >
                               {item.status}
                             </span>
                           </td>
@@ -282,7 +299,8 @@ if (user.role === "staff") {
                 </div>
 
                 <div className="table-footer">
-                  Showing {filteredTokens.length} of {tokens.length} recent tokens
+                  Showing {filteredTokens.length} of {tokens.length} recent
+                  tokens
                 </div>
               </div>
 
@@ -312,7 +330,9 @@ if (user.role === "staff") {
                       </div>
 
                       <div className="counter-right">
-                        <span className={`counter-status ${counter.status.toLowerCase()}`}>
+                        <span
+                          className={`counter-status ${counter.status.toLowerCase()}`}
+                        >
                           {counter.status}
                         </span>
                         <small>{counter.token}</small>

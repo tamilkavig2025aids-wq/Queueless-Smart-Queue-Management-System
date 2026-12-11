@@ -13,7 +13,8 @@ const {
     callNextCustomer,
     startServing,
     completeService,
-    getQueue
+    getQueue,
+    getPublicQueueDisplay
 } = require("../controllers/queueController");
 
 // Staff calls the next customer
@@ -40,7 +41,11 @@ router.patch(
     authorizeRoles("staff", "org_admin", "super_admin"),
     completeService
 );
-
+// Public digital queue display (no login required)
+router.get(
+    "/display/:organizationId/:serviceId",
+    getPublicQueueDisplay
+);
 // Staff views the queue
 router.get(
     "/",

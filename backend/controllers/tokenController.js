@@ -231,7 +231,8 @@ const createWalkInToken = async (req, res) => {
                 phone: phone || null,
                 queuePosition: token.queuePosition,
                 estimatedWaitTime: token.estimatedWaitTime,
-                status: token.status
+                status: token.status,
+                trackingUrl: `${process.env.FRONTEND_URL || "http://localhost:3000"}/track/${token.trackingCode}`
             }
         });
     } catch (error) {
@@ -273,8 +274,84 @@ const getMyTokens = async (req, res) => {
     }
 };
 
+// Public API: Track a token using its secure QR tracking code
+const trackToken = async (req, res) => {
+    try {
+        const { trackingCode } = req.params;
+
+        const token = await Token.findOne({ trackingCode })
+            .select("+trackingCode")
+            .populate("organization", "name")
+            .populate("service", "name averageServiceTime")
+            .populate("counter", "name");
+
+        if (!token) {
+            return res.status(404).json({
+                success: false,
+                message: "Invalid or expired tracking link."
+            });
+        }
+
+        const activeStatuses = ["waiting", "called", "serving"];
+
+        let queuePosition = 0;
+        let estimatedWaitTime = 0;
+
+        if (token.status === "waiting") {
+            const activeTokens = await Token.find({
+                organization: token.organization._id,
+                service: token.service._id,
+                status: { $in: activeStatuses }
+            }).sort({ issuedAt: 1, _id: 1 });
+
+            const currentIndex = activeTokens.findIndex(
+                item => String(item._id) === String(token._id)
+            );
+
+            if (currentIndex !== -1) {
+                queuePosition = currentIndex + 1;
+
+                const averageTime =
+                    token.service.averageServiceTime || 5;
+
+                estimatedWaitTime = currentIndex * averageTime;
+            }
+        }
+
+        if (token.status === "called" || token.status === "serving") {
+            queuePosition = 0;
+            estimatedWaitTime = 0;
+        }
+
+        return res.status(200).json({
+            success: true,
+            token: {
+                tokenNumber: token.tokenNumber,
+                organizationName: token.organization?.name || "Service Center",
+                serviceName: token.service?.name || "Service",
+                counterName: token.counter?.name || null,
+                status: token.status,
+                queuePosition,
+                estimatedWaitTime,
+                updatedAt: token.updatedAt
+            }
+        });
+
+    } catch (error) {
+        logger.error("Public token tracking error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve token tracking information."
+        });
+    }
+};
+
+
 module.exports = {
     createToken,
     createWalkInToken,
-    getMyTokens
+    getMyTokens,
+    trackToken
 };
+

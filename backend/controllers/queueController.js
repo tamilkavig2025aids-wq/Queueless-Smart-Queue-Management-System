@@ -2,6 +2,8 @@
 const mongoose = require("mongoose");
 const Token = require("../models/Token");
 const Service = require("../models/Service");
+require("../models/Counter");
+
 const { emitToOrganization, emitToUser } = require("../utils/socket");
 const logger = require("../config/logger");
 const { createNotification } = require("../services/notificationService");
@@ -24,9 +26,7 @@ const isValidId = (id) => {
 
 // Send notification only to registered customers
 const notifyRegisteredCustomer = async (token, organizationId, details) => {
-    if (!token.customer) {
-        return;
-    }
+    if (!token.customer) return;
 
     const event = {
         type: details.eventType,
@@ -383,7 +383,7 @@ const completeService = async (req, res) => {
     }
 };
 
-// Retrieve queue
+// Retrieve authenticated queue
 const getQueue = async (req, res) => {
     try {
         const { serviceId } = req.query;
@@ -454,9 +454,103 @@ const getQueue = async (req, res) => {
     }
 };
 
+// Public queue display for TV and waiting-room screens
+const getPublicQueueDisplay = async (req, res) => {
+    try {
+        const { organizationId, serviceId } = req.params;
+
+        if (!isValidId(organizationId) || !isValidId(serviceId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid organization or service ID."
+            });
+        }
+
+        const service = await Service.findOne({
+            _id: serviceId,
+            organization: organizationId,
+            isActive: true
+        }).populate("organization", "name");
+
+        if (!service) {
+            return res.status(404).json({
+                success: false,
+                message: "Service not found."
+            });
+        }
+
+        const tokens = await Token.find({
+            organization: organizationId,
+            service: serviceId,
+            status: mongoose.trusted({
+                $in: ["waiting", "called", "serving"]
+            })
+        })
+            .populate("counter", "name")
+            .sort({ issuedAt: 1, _id: 1 })
+            .lean();
+
+        const serving = tokens.filter(
+            token => token.status === "serving"
+        );
+
+        const called = tokens.filter(
+            token => token.status === "called"
+        );
+
+        const waiting = tokens.filter(
+            token => token.status === "waiting"
+        );
+
+        const averageTime = service.averageServiceTime || 5;
+
+        return res.status(200).json({
+            success: true,
+            display: {
+                organizationName: service.organization?.name || "QUEueless",
+                serviceName: service.name,
+
+                currentServing: serving.length
+                    ? {
+                        tokenNumber: serving[0].tokenNumber,
+                        counterName: serving[0].counter?.name || ""
+                    }
+                    : null,
+
+                calledToken: called.length
+                    ? {
+                        tokenNumber: called[0].tokenNumber,
+                        counterName: called[0].counter?.name || ""
+                    }
+                    : null,
+
+                nextTokens: waiting.slice(0, 5).map((token, index) => ({
+                    tokenNumber: token.tokenNumber,
+                    queuePosition: index + 1,
+                    estimatedWaitTime: index * averageTime
+                })),
+
+                waitingCount: waiting.length,
+                averageServiceTime: averageTime,
+                updatedAt: new Date()
+            }
+        });
+    } catch (error) {
+        logger.error("Public queue display error", {
+            message: error.message
+        });
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to load public queue display."
+        });
+    }
+};
+
 module.exports = {
     callNextCustomer,
     startServing,
     completeService,
-    getQueue
+    getQueue,
+    getPublicQueueDisplay
 };

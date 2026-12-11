@@ -1,19 +1,35 @@
-﻿const Service = require("../models/Service");
+﻿
+const mongoose = require("mongoose");
+const Service = require("../models/Service");
+const Organization = require("../models/Organization");
 
-// Get active services for a selected organization
+// Get active services for an active organization
 const getServicesByOrganization = async (req, res) => {
     try {
         const { organizationId } = req.query;
 
-        if (!organizationId) {
+        if (!organizationId ||
+            !mongoose.Types.ObjectId.isValid(organizationId)) {
             return res.status(400).json({
                 success: false,
-                message: "Organization ID is required."
+                message: "Invalid organization ID."
+            });
+        }
+
+        const organization = await Organization.findOne({
+            _id: organizationId,
+            isActive: true
+        }).select("_id");
+
+        if (!organization) {
+            return res.status(404).json({
+                success: false,
+                message: "Organization not found or inactive."
             });
         }
 
         const services = await Service.find({
-            organization: organizationId,
+            organization: organization._id,
             isActive: true
         }).select("name description averageServiceTime organization");
 
@@ -22,6 +38,7 @@ const getServicesByOrganization = async (req, res) => {
             count: services.length,
             services
         });
+
     } catch (error) {
         console.error("Get Services Error:", error.message);
 

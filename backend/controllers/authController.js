@@ -1,35 +1,34 @@
-
+const { getIO } = require("../utils/socket");
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-// Generate JWT token
-const generateToken = (userId) => {
+// Generate JWT with session version
+const generateToken = (userId, tokenVersion = 0) => {
     return jwt.sign(
-        { id: userId },
+        {
+            id: userId,
+            tokenVersion
+        },
         process.env.JWT_SECRET,
         { expiresIn: "1d" }
     );
+};
+
+// Set authentication cookie
+const setAuthCookie = (res, token) => {
+    res.cookie("token", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+        maxAge: 24 * 60 * 60 * 1000
+    });
 };
 
 // Register customer
 const registerUser = async (req, res, next) => {
     try {
         const { name, email, password } = req.body;
-
-        if (!name || !email || !password) {
-            return res.status(400).json({
-                success: false,
-                message: "Name, email and password are required"
-            });
-        }
-
-        if (password.length < 8) {
-            return res.status(400).json({
-                success: false,
-                message: "Password must contain at least 8 characters"
-            });
-        }
 
         const normalizedEmail = email.trim().toLowerCase();
 
@@ -53,14 +52,12 @@ const registerUser = async (req, res, next) => {
             role: "customer"
         });
 
-        const token = generateToken(user._id);
+        const token = generateToken(
+            user._id,
+            user.tokenVersion ?? 0
+        );
 
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            maxAge: 24 * 60 * 60 * 1000
-        });
+        setAuthCookie(res, token);
 
         return res.status(201).json({
             success: true,
@@ -85,13 +82,6 @@ const loginUser = async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
-            return res.status(400).json({
-                success: false,
-                message: "Email and password are required"
-            });
-        }
-
         const user = await User.findOne({
             email: email.trim().toLowerCase()
         }).select("+password");
@@ -103,7 +93,10 @@ const loginUser = async (req, res, next) => {
             });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
+        const isMatch = await bcrypt.compare(
+            password,
+            user.password
+        );
 
         if (!isMatch) {
             return res.status(401).json({
@@ -112,14 +105,12 @@ const loginUser = async (req, res, next) => {
             });
         }
 
-        const token = generateToken(user._id);
+        const token = generateToken(
+            user._id,
+            user.tokenVersion ?? 0
+        );
 
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            maxAge: 24 * 60 * 60 * 1000
-        });
+        setAuthCookie(res, token);
 
         return res.status(200).json({
             success: true,
@@ -139,19 +130,58 @@ const loginUser = async (req, res, next) => {
     }
 };
 
-// Logout user
-const logoutUser = (req, res) => {
-    res.clearCookie("token", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
-    });
+// Logout user and invalidate existing JWT sessions
 
-    return res.status(200).json({
-        success: true,
-        message: "Logout successful"
-    });
+const logoutUser = async (req, res, next) => {
+    try {
+        const token = req.cookies?.token;
+
+        if (token) {
+            try {
+                const decoded = jwt.verify(
+                    token,
+                    process.env.JWT_SECRET
+                );
+
+                const user = await User.findOneAndUpdate(
+                    {
+                        _id: decoded.id,
+                        tokenVersion: decoded.tokenVersion ?? 0
+                    },
+                    {
+                        $inc: { tokenVersion: 1 }
+                    },
+                    { new: true }
+                );
+
+                if (user) {
+                    const io = getIO();
+
+                    if (io) {
+                        io.in(`user:${decoded.id}`).disconnectSockets(true);
+                    }
+                }
+            } catch (error) {
+                // Clear the cookie even if the token is invalid.
+            }
+        }
+
+        res.clearCookie("token", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Logout successful. Session invalidated."
+        });
+
+    } catch (error) {
+        next(error);
+    }
 };
+
 
 module.exports = {
     registerUser,

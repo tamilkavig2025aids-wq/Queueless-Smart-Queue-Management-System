@@ -1,5 +1,6 @@
 
 const mongoose = require("mongoose");
+const crypto = require("crypto");
 
 const tokenSchema = new mongoose.Schema(
     {
@@ -9,15 +10,21 @@ const tokenSchema = new mongoose.Schema(
             trim: true
         },
 
-        // Registered customers have an account.
-        // Walk-in customers do not need one.
+        // Secure public tracking code for QR-based tracking.
+        trackingCode: {
+            type: String,
+            unique: true,
+            sparse: true,
+            select: false,
+            default: () => crypto.randomBytes(24).toString("hex")
+        },
+
         customer: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
             default: null
         },
 
-        // Details for customers registered by staff.
         walkInCustomer: {
             name: {
                 type: String,
